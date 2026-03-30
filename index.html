@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>姐姐生日快乐 ✨ 妹妹的专属祝福</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Helvetica Neue", sans-serif;
+        }
+
+        /* UI 面板 - 悬浮在3D画面上方 */
+        .ui-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            pointer-events: none;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            padding: 0 16px;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            background: rgba(255, 245, 250, 0.92);
+            backdrop-filter: blur(12px);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #9b4b6e;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+            pointer-events: auto;
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+            background: rgba(255, 240, 245, 0.98);
+        }
+
+        .fortune-card {
+            background: rgba(255, 245, 250, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 16px 20px;
+            max-width: 280px;
+            width: 90%;
+            margin: 0 auto 12px;
+            text-align: center;
+            pointer-events: auto;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+        }
+
+        .fortune-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #9b4b6e;
+            margin-bottom: 6px;
+        }
+
+        .fortune-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .draw-fortune-btn {
+            background: #9b4b6e;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 10px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .draw-fortune-btn:active {
+            transform: scale(0.97);
+            background: #7a3a58;
+        }
+
+        .hint-text {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            background: rgba(0,0,0,0.3);
+            padding: 6px 14px;
+            border-radius: 40px;
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+
+        .title-overlay {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .title-overlay h1 {
+            font-size: clamp(28px, 7vw, 48px);
+            color: white;
+            text-shadow: 0 0 20px rgba(255,105,180,0.8), 0 0 40px rgba(255,215,0,0.5);
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        .title-overlay p {
+            font-size: clamp(14px, 4vw, 20px);
+            color: rgba(255,255,255,0.95);
+            margin-top: 8px;
+        }
+
+        .ripple {
+            position: fixed;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,200,230,0.8) 0%, rgba(255,150,200,0) 70%);
+            pointer-events: none;
+            transform: scale(0);
+            animation: rippleAnim 0.6s ease-out;
+            z-index: 999;
+        }
+
+        @keyframes rippleAnim {
+            to {
+                transform: scale(8);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="title-overlay">
+        <h1>🎀 生日快乐 姐姐 🎀</h1>
+        <p>Happy Birthday, Dear Sister</p>
+    </div>
+
+    <div class="ui-panel">
+        <div class="fortune-card" id="fortuneCard">
+            <div class="fortune-title" id="fortuneTitle">✨ 今日幸运签 ✨</div>
+            <div class="fortune-desc" id="fortuneDesc">点下面抽一支专属祝福</div>
+            <button class="draw-fortune-btn" id="drawFortuneBtn">🎋 抽一支签 🎋</button>
+        </div>
+
+        <div class="button-group">
+            <button class="action-btn" id="fireworkBtn">
+                <span>🎆</span> 绽放烟花
+            </button>
+            <button class="action-btn" id="voiceBtn">
+                <span>💖</span> 妹妹留言
+            </button>
+        </div>
+        <div class="hint-text">
+            ✨ 点击任意位置也会绽放烟花 ✨
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- 初始化场景 ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1035);
+        scene.fog = new THREE.FogExp2(0x1a1035, 0.005);
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1.2, 7.5);
+        camera.lookAt(0, 0.2, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        // --- 背景星星（更多更亮）---
+        const starGeometry = new THREE.BufferGeometry();
+        const starCount = 2500;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 200;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 100;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 80 - 40;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMaterial = new THREE.PointsMaterial({ color: 0xffeebb, size: 0.15, transparent: true, opacity: 0.7 });
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+
+        function animateStars() {
+            stars.rotation.y += 0.0003;
+            stars.rotation.x += 0.0002;
+            requestAnimationFrame(animateStars);
+        }
+        animateStars();
+
+        // --- 飘浮花瓣粒子（更多）---
+        const particleCount = 800;
+        const particleGeometry = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        const particleVelocities = [];
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 20;
+            particlePositions[i*3+1] = Math.random() * 12 - 1;
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 18 - 5;
+            particleVelocities.push({
+                y: 0.002 + Math.random() * 0.01,
+                x: (Math.random() - 0.5) * 0.004,
+                z: (Math.random() - 0.5) * 0.004
+            });
+        }
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMaterial = new THREE.PointsMaterial({ 
+            color: 0xffb8d0, 
+            size: 0.09, 
+            transparent: true, 
+            opacity: 0.65,
+            blending: THREE.AdditiveBlending
+        });
+        const particles = new THREE.Points(particleGeometry, particleMaterial);
+        scene.add(particles);
+
+        function animateParticles() {
+            const positions = particles.geometry.attributes.position.array;
+            for (let i = 0; i < particleCount; i++) {
+                positions[i*3+1] += particleVelocities[i].y;
+                positions[i*3] += particleVelocities[i].x;
+                positions[i*3+2] += particleVelocities[i].z;
+                
+                if (positions[i*3+1] > 8) {
+                    positions[i*3+1] = -3;
+                    positions[i*3] = (Math.random() - 0.5) * 16;
+                    positions[i*3+2] = (Math.random() - 0.5) * 14;
+                }
+                if (Math.abs(positions[i*3]) > 12) positions[i*3] = (Math.random() - 0.5) * 12;
+                if (Math.abs(positions[i*3+2]) > 11) positions[i*3+2] = (Math.random() - 0.5) * 11;
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // ==================== 放大版精致蛋糕 ====================
+        const cakeGroup = new THREE.Group();
+        
+        // 底层蛋糕（放大）
+        const baseCake = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.6, 1.6, 0.55, 48),
+            new THREE.MeshStandardMaterial({ color: 0xf598b0, roughness: 0.25, metalness: 0.1, emissive: 0x331122, emissiveIntensity: 0.1 })
+        );
+        baseCake.position.y = -0.85;
+        baseCake.castShadow = true;
+        baseCake.receiveShadow = true;
+        cakeGroup.add(baseCake);
+        
+        // 底层奶油边装饰
+        const creamMat = new THREE.MeshStandardMaterial({ color: 0xffc0d0 });
+        for (let i = 0; i < 24; i++) {
+            const angle = (i / 24) * Math.PI * 2;
+            const cream = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16), creamMat);
+            cream.position.x = Math.cos(angle) * 1.65;
+            cream.position.z = Math.sin(angle) * 1.65;
+            cream.position.y = -0.58;
+            cakeGroup.add(cream);
+        }
+        
+        // 第二层蛋糕
+        const midCake = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.25, 1.25, 0.5, 48),
+            new THREE.MeshStandardMaterial({ color: 0xf5a8c0, roughness: 0.25 })
+        );
+        midCake.position.y = -0.3;
+        midCake.castShadow = true;
+        midCake.receiveShadow = true;
+        cakeGroup.add(midCake);
+        
+        // 第二层奶油边
+        for (let i = 0; i < 20; i++) {
+            const angle = (i / 20) * Math.PI * 2;
+            const cream = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16), creamMat);
+            cream.position.x = Math.cos(angle) * 1.3;
+            cream.position.z = Math.sin(angle) * 1.3;
+            cream.position.y = -0.05;
+            cakeGroup.add(cream);
+        }
+        
+        // 顶层蛋糕
+        const topCake = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.95, 0.95, 0.45, 48),
+            new THREE.MeshStandardMaterial({ color: 0xffb8d0, roughness: 0.2 })
+        );
+        topCake.position.y = 0.2;
+        topCake.castShadow = true;
+        cakeGroup.add(topCake);
+        
+        // 顶层奶油边
+        for (let i = 0; i < 16; i++) {
+            const angle = (i / 16) * Math.PI * 2;
+            const cream = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16), creamMat);
+            cream.position.x = Math.cos(angle) * 1.0;
+            cream.position.z = Math.sin(angle) * 1.0;
+            cream.position.y = 0.43;
+            cakeGroup.add(cream);
+        }
+        
+        // 蛋糕顶部的装饰糖珠
+        const candyMat = new THREE.MeshStandardMaterial({ color: 0xff88aa });
+        for (let i = 0; i < 24; i++) {
+            const angle = (i / 24) * Math.PI * 2;
+            const radius = 0.7;
+            const candy = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12), candyMat);
+            candy.position.x = Math.cos(angle) * radius;
+            candy.position.z = Math.sin(angle) * radius;
+            candy.position.y = 0.62;
+            cakeGroup.add(candy);
+        }
+        
+        // 中心大糖珠
+        const centerCandy = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16), new THREE.MeshStandardMaterial({ color: 0xff66aa, emissive: 0xff2288, emissiveIntensity: 0.3 }));
+        centerCandy.position.set(0, 0.65, 0);
+        cakeGroup.add(centerCandy);
+        
+        // 蜡烛（加高）
+        const candle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.14, 0.14, 0.85, 24),
+            new THREE.MeshStandardMaterial({ color: 0xffaa99, emissive: 0x442222, roughness: 0.3 })
+        );
+        candle.position.y = 0.85;
+        candle.castShadow = true;
+        cakeGroup.add(candle);
+        
+        // 火焰（更生动）
+        const fireMat = new THREE.MeshStandardMaterial({ color: 0xff8866, emissive: 0xff5500, emissiveIntensity: 0.9 });
+        const fire = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16), fireMat);
+        fire.position.y = 1.22;
+        cakeGroup.add(fire);
+        
+        // 火焰外层光晕
+        const glowMat = new THREE.MeshStandardMaterial({ color: 0xffaa77, emissive: 0xff8844, emissiveIntensity: 0.5, transparent: true, opacity: 0.6 });
+        const glow = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16), glowMat);
+        glow.position.y = 1.22;
+        cakeGroup.add(glow);
+        
+        // 火焰飘浮粒子
+        const fireParticles = [];
+        for (let i = 0; i < 12; i++) {
+            const fp = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8), new THREE.MeshStandardMaterial({ color: 0xffaa77, emissive: 0xff6633, emissiveIntensity: 0.6 }));
+            cakeGroup.add(fp);
+            fireParticles.push(fp);
+        }
+        
+        // 蛋糕周围的飘浮小光点
+        const glowParticles = [];
+        for (let i = 0; i < 36; i++) {
+            const gp = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8), new THREE.MeshStandardMaterial({ color: 0xffaacc, emissive: 0xff88aa, emissiveIntensity: 0.3 }));
+            cakeGroup.add(gp);
+            glowParticles.push(gp);
+        }
+        
+        scene.add(cakeGroup);
+        
+        // 蛋糕动画
+        let cakeTime = 0;
+        function animateCake() {
+            cakeTime += 0.02;
+            cakeGroup.rotation.y += 0.002;
+            
+            // 火焰跳动
+            const fireScale = 1 + Math.sin(cakeTime * 12) * 0.12;
+            fire.scale.set(fireScale, fireScale * 0.9, fireScale);
+            glow.scale.set(fireScale * 1.2, fireScale * 1.1, fireScale * 1.2);
+            
+            // 火焰粒子
+            fireParticles.forEach((p, idx) => {
+                const angle = cakeTime * 8 + idx;
+                p.position.x = Math.sin(angle) * 0.14;
+                p.position.z = Math.cos(angle * 1.4) * 0.14;
+                p.position.y = 1.18 + Math.sin(angle * 5) * 0.07;
+            });
+            
+            // 周围光点旋转
+            glowParticles.forEach((p, idx) => {
+                const angle = cakeTime * 1.5 + idx;
+                const radius = 1.4 + Math.sin(idx) * 0.2;
+                p.position.x = Math.cos(angle) * radius;
+                p.position.z = Math.sin(angle * 0.9) * radius;
+                p.position.y = -0.3 + Math.sin(angle * 2) * 0.4;
+            });
+            
+            requestAnimationFrame(animateCake);
+        }
+        animateCake();
+        
+        // --- 飘浮 CSS 文字（更多）---
+        const messages = ["🌸", "💖", "🎀", "✨", "⭐", "🎂", "💐", "🥰", "💕", "🌙", "🍰", "💗"];
+        const floatingTexts = [];
+        for (let i = 0; i < 40; i++) {
+            const div = document.createElement('div');
+            div.textContent = messages[i % messages.length];
+            div.style.fontSize = `${16 + Math.random() * 22}px`;
+            div.style.opacity = 0.55;
+            div.style.filter = 'drop-shadow(0 0 5px rgba(255,180,200,0.8))';
+            const label = new CSS2DObject(div);
+            label.position.set((Math.random() - 0.5) * 14, Math.random() * 7 - 1, (Math.random() - 0.5) * 12 - 4);
+            scene.add(label);
+            floatingTexts.push({
+                obj: label,
+                speedX: (Math.random() - 0.5) * 0.007,
+                speedY: 0.003 + Math.random() * 0.01,
+                speedZ: (Math.random() - 0.5) * 0.006,
+                rangeX: 6,
+                rangeY: 4,
+                rangeZ: 5.5
+            });
+        }
+        
+        function animateFloatingTexts() {
+            floatingTexts.forEach(t => {
+                t.obj.position.x += t.speedX;
+                t.obj.position.y += t.speedY;
+                t.obj.position.z += t.speedZ;
+                if (Math.abs(t.obj.position.x) > t.rangeX) t.speedX *= -1;
+                if (t.obj.position.y > 3.5 || t.obj.position.y < -1.8) t.speedY *= -1;
+                if (Math.abs(t.obj.position.z) > t.rangeZ) t.speedZ *= -1;
+            });
+            requestAnimationFrame(animateFloatingTexts);
+        }
+        animateFloatingTexts();
+        
+        // --- 灯光系统（增强）---
+        const ambientLight = new THREE.AmbientLight(0x443355);
+        scene.add(ambientLight);
+        
+        const mainLight = new THREE.DirectionalLight(0xffeedd, 1);
+        mainLight.position.set(5, 10, 6);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 1024;
+        mainLight.shadow.mapSize.height = 1024;
+        scene.add(mainLight);
+        
+        const fillLight = new THREE.PointLight(0xff99cc, 0.6);
+        fillLight.position.set(-2, 3, 5);
+        scene.add(fillLight);
+        
+        const backLight = new THREE.PointLight(0xffaa88, 0.5);
+        backLight.position.set(0, 2, -6);
+        scene.add(backLight);
+        
+        const pinkLight = new THREE.PointLight(0xff88aa, 0.7);
+        pinkLight.position.set(1.5, 1.5, 4);
+        scene.add(pinkLight);
+        
+        const topLight = new THREE.PointLight(0xffaa88, 0.5);
+        topLight.position.set(0, 3, 0);
+        scene.add(topLight);
+        
+        // 相机浮动
+        let camTime = 0;
+        function cameraFloat() {
+            camTime += 0.003;
+            camera.position.x += (0 - camera.position.x) * 0.02;
+            camera.position.y = 1.5 + Math.sin(camTime) * 0.06;
+            camera.lookAt(0, 0.3, 0);
+            requestAnimationFrame(cameraFloat);
+        }
+        cameraFloat();
+        
+        function render() {
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+            requestAnimationFrame(render);
+        }
+        render();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // ==================== 互动功能 ====================
+        
+        // 烟花 Canvas
+        const fireworkCanvas = document.createElement('canvas');
+        fireworkCanvas.style.position = 'fixed';
+        fireworkCanvas.style.top = '0';
+        fireworkCanvas.style.left = '0';
+        fireworkCanvas.style.width = '100%';
+        fireworkCanvas.style.height = '100%';
+        fireworkCanvas.style.pointerEvents = 'none';
+        fireworkCanvas.style.zIndex = '1000';
+        document.body.appendChild(fireworkCanvas);
+        const fwCtx = fireworkCanvas.getContext('2d');
+        let fwWidth, fwHeight;
+        let fwParticles = [];
+        let fwAnimationId = null;
+        
+        function resizeFireworkCanvas() {
+            fwWidth = window.innerWidth;
+            fwHeight = window.innerHeight;
+            fireworkCanvas.width = fwWidth;
+            fireworkCanvas.height = fwHeight;
+        }
+        resizeFireworkCanvas();
+        window.addEventListener('resize', resizeFireworkCanvas);
+        
+        class FireParticle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 5.5;
+                this.vy = (Math.random() - 0.5) * 5 - 1.8;
+                this.gravity = 0.075;
+                this.life = 1;
+                this.decay = 0.016 + Math.random() * 0.02;
+                this.color = color || `hsl(${Math.random() * 60 + 300}, 75%, 65%)`;
+                this.size = 2.5 + Math.random() * 4;
+            }
+            update() {
+                this.vx *= 0.98;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+                return this.life > 0;
+            }
+            draw() {
+                fwCtx.globalAlpha = this.life;
+                fwCtx.fillStyle = this.color;
+                fwCtx.beginPath();
+                fwCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                fwCtx.fill();
+            }
+        }
+        
+        function createFirework(x, y) {
+            const colors = ['#ff99cc', '#ffb3d9', '#ff88cc', '#ffaadd', '#ffc0cb', '#ffaacc'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            for (let i = 0; i < 36; i++) {
+                fwParticles.push(new FireParticle(x, y, color));
+            }
+        }
+        
+        function animateFireworks() {
+            fwCtx.clearRect(0, 0, fwWidth, fwHeight);
+            let hasAlive = false;
+            for (let i = fwParticles.length - 1; i >= 0; i--) {
+                const alive = fwParticles[i].update();
+                fwParticles[i].draw();
+                if (alive) hasAlive = true;
+                else fwParticles.splice(i, 1);
+            }
+            if (hasAlive || fwParticles.length > 0) {
+                fwAnimationId = requestAnimationFrame(animateFireworks);
+            } else {
+                if (fwAnimationId) cancelAnimationFrame(fwAnimationId);
+                fwAnimationId = null;
+            }
+        }
+        
+        function burstFirework(x, y) {
+            createFirework(x, y);
+            if (fwAnimationId === null) animateFireworks();
+            setTimeout(() => createFirework(x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 40), 40);
+            setTimeout(() => createFirework(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 30), 80);
+        }
+        
+        function createRipple(x, y) {
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple';
+            ripple.style.left = x - 20 + 'px';
+            ripple.style.top = y - 20 + 'px';
+            ripple.style.width = '40px';
+            ripple.style.height = '40px';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 600);
+        }
+        
+        // 幸运签
+        const fortunes = [
+            { title: "🌸 被偏爱的一天 🌸", desc: "今天全世界都在悄悄偏爱你，尤其是妹妹我～" },
+            { title: "💖 好运正在派送 💖", desc: "你点的好运正在路上，预计今天送达！" },
+            { title: "✨ 光芒万丈 ✨", desc: "今天的你，比蛋糕上的蜡烛还要耀眼！" },
+            { title: "🎀 心想事成 🎀", desc: "所有你放在心里的小愿望，都会悄悄实现。" },
+            { title: "💎 珍贵如你 💎", desc: "你是这个世界上独一无二的存在。" },
+            { title: "🌙 温柔力量 🌙", desc: "你的温柔是最大的力量，今天请好好宠爱自己。" },
+            { title: "🍰 甜蜜加倍 🍰", desc: "今天的快乐和甜度，都是双倍份额！" },
+            { title: "⭐ 闪闪发光 ⭐", desc: "你值得被看见，被珍惜，被深深爱着。" },
+            { title: "🎂 生日特权 🎂", desc: "今天你最大，想做什么就做什么！" },
+            { title: "💕 被爱包围 💕", desc: "你永远是被爱着的那一个，生日快乐！" }
+        ];
+        
+        const fortuneTitleEl = document.getElementById('fortuneTitle');
+        const fortuneDescEl = document.getElementById('fortuneDesc');
+        const drawFortuneBtn = document.getElementById('drawFortuneBtn');
+        
+        function drawFortune() {
+            const random = Math.floor(Math.random() * fortunes.length);
+            const fortune = fortunes[random];
+            fortuneTitleEl.textContent = fortune.title;
+            fortuneDescEl.textContent = fortune.desc;
+            const card = document.getElementById('fortuneCard');
+            card.style.transform = 'scale(0.98)';
+            setTimeout(() => card.style.transform = 'scale(1)', 150);
+            const rect = drawFortuneBtn.getBoundingClientRect();
+            burstFirework(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+        
+        drawFortuneBtn.addEventListener('click', drawFortune);
+        
+        // 留言弹窗
+        const voiceBtn = document.getElementById('voiceBtn');
+        function showVoiceMessage() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+                display: flex; align-items: center; justify-content: center;
+                z-index: 2000; animation: fadeIn 0.2s ease;
+            `;
+            const content = document.createElement('div');
+            content.style.cssText = `
+                background: white; border-radius: 48px; padding: 32px 28px;
+                max-width: 300px; width: 80%; text-align: center;
+                animation: scaleIn 0.2s ease;
+            `;
+            content.innerHTML = `
+                <div style="font-size: 48px; margin-bottom: 16px;">💖</div>
+                <div style="font-size: 20px; font-weight: 600; color: #9b4b6e; margin-bottom: 12px;">
+                    妹妹想对你说
+                </div>
+                <div style="font-size: 16px; color: #666; line-height: 1.6; margin-bottom: 24px;">
+                    姐姐，生日快乐呀！<br><br>
+                    虽然平时联系不算多，但你在我心里一直是很重要的存在。<br><br>
+                    希望你今天开开心心的，以后遇到什么事都可以找我～<br><br>
+                    爱你的妹妹 💕
+                </div>
+                <button id="closeModal" style="
+                    background: #9b4b6e; color: white; border: none;
+                    padding: 12px 28px; border-radius: 40px; font-size: 16px;
+                    font-weight: 600; cursor: pointer;
+                ">收到祝福 ❤️</button>
+            `;
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+            document.getElementById('closeModal').onclick = () => modal.remove();
+            modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+        }
+        
+        voiceBtn.addEventListener('click', showVoiceMessage);
+        
+        const fireworkBtn = document.getElementById('fireworkBtn');
+        fireworkBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const rect = fireworkBtn.getBoundingClientRect();
+            burstFirework(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            createRipple(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            setTimeout(() => burstFirework(rect.left + rect.width / 2 + 50, rect.top + rect.height / 2), 60);
+        });
+        
+        document.body.addEventListener('click', (e) => {
+            if (fireworkBtn.contains(e.target)) return;
+            if (drawFortuneBtn.contains(e.target)) return;
+            if (voiceBtn.contains(e.target)) return;
+            burstFirework(e.clientX, e.clientY);
+            createRipple(e.clientX, e.clientY);
+        });
+        
+        document.body.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            if (fireworkBtn.contains(touch.target)) return;
+            if (drawFortuneBtn.contains(touch.target)) return;
+            if (voiceBtn.contains(touch.target)) return;
+            burstFirework(touch.clientX, touch.clientY);
+            createRipple(touch.clientX, touch.clientY);
+        });
+        
+        setTimeout(() => {
+            burstFirework(window.innerWidth / 2, window.innerHeight / 2);
+            setTimeout(() => burstFirework(window.innerWidth / 3, window.innerHeight / 2.5), 300);
+            setTimeout(() => burstFirework(window.innerWidth * 2 / 3, window.innerHeight / 2.5), 600);
+            setTimeout(() => burstFirework(window.innerWidth / 2, window.innerHeight / 3), 900);
+        }, 800);
+        
+        const styleSheet = document.createElement("style");
+        styleSheet.textContent = `
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+            @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        `;
+        document.head.appendChild(styleSheet);
+        
+        console.log("%c✨ 姐姐生日快乐！妹妹永远爱你 ✨", "color: #ff88aa; font-size: 18px; font-weight: bold;");
+    </script>
+</body>
+</html>
